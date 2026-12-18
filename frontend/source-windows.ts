@@ -1,3 +1,4 @@
+import {cameraZoom} from './camera-zoom';
 import {cameraEditor} from './camera-cones';
 import {position,draggable} from './drag-window';
 import Hls from 'hls.js';
@@ -130,10 +131,12 @@ async function renderNews(content:HTMLElement,props:Props,cleanup:(()=>void)[],s
 
 function sourceInfo(props:Props,isReceiver:boolean){
   const section=el('section',undefined,'source-info'),table=el('dl',undefined,'data-table');section.append(el('h3',isReceiver?'Información del receptor':'Información de la cámara'),table);
-  const labels:Record<string,string>={country:'País',country_label:'País o región publicado',location:'Ubicación',category:'Categoría',provider:'Proveedor',catalog:'Catálogo',source_record_id:'Identificador original',availability:'Disponibilidad',attribution:'Atribución',catalog_attribution:'Atribución del catálogo',license:'Licencia del catálogo',coordinate_source:'Procedencia de coordenadas',coordinates_quality:'Precisión según catálogo',resolution:'Resolución según catálogo',status:'Estado según catálogo',antenna:'Antena',bands:'Bandas',users:'Usuarios según directorio',users_max:'Capacidad del receptor'};
+  const labels:Record<string,string>={route:'Ruta',direction:'Dirección vial',latitude:'Latitud',longitude:'Longitud',media_format:'Formato',country:'País',country_label:'País o región publicado',location:'Ubicación',category:'Categoría',provider:'Proveedor',catalog:'Catálogo',source_record_id:'Identificador original',availability:'Disponibilidad',attribution:'Atribución',catalog_attribution:'Atribución del catálogo',license:'Licencia del catálogo',coordinate_source:'Procedencia de coordenadas',coordinates_quality:'Precisión según catálogo',resolution:'Resolución según catálogo',status:'Estado según catálogo',antenna:'Antena',bands:'Bandas',users:'Usuarios según directorio',users_max:'Capacidad del receptor'};
   const fields:Props={};for(const [key,label] of Object.entries(labels))if(props[key]!==undefined&&props[key]!==null&&props[key]!=='')fields[label]=props[key];
   const date=(value:unknown)=>{const date=new Date(String(value));return Number.isNaN(date.valueOf())?'No publicada':date.toLocaleString('es-AR',{timeZoneName:'short'});};
   if(!isReceiver)fields['Fecha de captura']='No publicada; la hora de consulta no indica cuándo se tomó la imagen';
+  if(!isReceiver&&props.refresh_seconds&&props.media_type==='image'&&props.media_format!=='mjpeg')fields['Actualización']=props.refresh_seconds+' s';
+  if(!isReceiver&&props.video_url)fields['Alternativas']='Video e imagen';
   if(props.last_verified)fields['Última verificación según catálogo (no captura)']=date(props.last_verified);
   if(props.catalog_record_date)fields['Fecha del registro de catálogo (no captura)']=props.catalog_record_date;
   if(props.cached_at)fields['Datos conservados desde']=date(props.cached_at);
@@ -159,34 +162,53 @@ function renderMedia(content:HTMLElement,props:Props,cleanup:(()=>void)[],stop:(
   }
   const resolution=/^(\d+)\s*[x×]\s*(\d+)$/i.exec(String(props.resolution||''));
   fitMedia(slot,resolution?Number(resolution[1]):props.media_type==='image'?4:16,resolution?Number(resolution[2]):props.media_type==='image'?3:9);
+  const switchMedia=(next:Props)=>{
+    stop();slot.remove();renderMedia(content,next,cleanup,stop);
+    content.prepend(content.lastElementChild!);
+  };
   if(props.media_type==='image'){
-    const img=el('img');img.alt=String(props.name||'Cámara pública');img.referrerPolicy='no-referrer';slot.prepend(img);
-    const mjpeg=props.media_format==='mjpeg',proxy=!mjpeg&&['etraffic.dgt.es','informo.madrid.es','cwwp2.dot.ca.gov'].includes(new URL(url).hostname);
-    const refresh=()=>{const target=proxy?`/api/cameras/${encodeURIComponent(props.id)}/image`:url;if(mjpeg)img.src=target;else{const imageUrl=new URL(target,location.href);imageUrl.searchParams.set('consulta',String(Date.now()));img.src=imageUrl.href;}};
-    img.onload=()=>{fitMedia(slot,img.naturalWidth,img.naturalHeight);note.textContent=(mjpeg?'Flujo MJPEG recibido':'Imagen recibida')+' · consulta '+new Date().toLocaleTimeString('es-AR')+' · captura no publicada';};
-    img.onerror=()=>{note.textContent='No se pudo recibir la imagen.';};refresh();
-    const interval=mjpeg?undefined:setInterval(refresh,Math.max(30,Number(props.refresh_seconds)||90)*1000);
-    cleanup.push(()=>{if(interval!==undefined)clearInterval(interval);img.onload=null;img.onerror=null;img.removeAttribute('src');img.remove();});
     const video=safeUrl(props.video_url);
-    if(video){const button=el('button','Cambiar a video');button.onclick=()=>{stop();slot.replaceChildren();playVideo(slot,video,undefined,cleanup);};slot.append(button);}
+    if(video&&!props.still){
+      const back=()=>switchMedia({...props,still:true,videoFailed:true});
+      playVideo(slot,video,new URL(video).pathname.toLowerCase().endsWith('.mp4')?'mp4':'hls',cleanup,back);
+      const still=el('button','Ver imagen');still.onclick=()=>switchMedia({...props,still:true});slot.append(still);
+      return;
+    }
+    const img=el('img');img.alt=String(props.name||'Cámara pública');img.referrerPolicy='no-referrer';slot.prepend(img);
+    const bar=cameraZoom(img,cleanup);
+    const mjpeg=props.media_format==='mjpeg',proxy=props.media_format==='txdot-json'||!mjpeg&&['etraffic.dgt.es','informo.madrid.es','cwwp2.dot.ca.gov'].includes(new URL(url).hostname);
+    const refresh=()=>{if(props.temporary_image&&img.hasAttribute('src')){
+      void fetch('/api/cameras/'+encodeURIComponent(props.id)).then(r=>r.ok?r.json():null).then(data=>{
+        if(img.isConnected&&safeUrl(data?.media_url))img.src=data.media_url;
+      }).catch(()=>{});return;
+    }const target=proxy?`/api/cameras/${encodeURIComponent(props.id)}/image`:url;if(mjpeg||props.temporary_image)img.src=target;else{const imageUrl=new URL(target,location.href);imageUrl.searchParams.set('consulta',String(Date.now()));img.src=imageUrl.href;}};
+    img.onload=()=>{fitMedia(slot,img.naturalWidth,img.naturalHeight);note.textContent=(props.videoFailed?'Video no disponible · ':'')+(mjpeg?'Flujo MJPEG recibido':'Imagen recibida')+' · consulta '+new Date().toLocaleTimeString('es-AR')+' · captura no publicada';};
+    img.onerror=()=>{note.textContent='No se pudo recibir la imagen.';};refresh();
+    const once=el('button','↻');once.title='Actualizar imagen';once.setAttribute('aria-label',once.title);once.onclick=refresh;bar.append(once);
+    const interval=mjpeg?undefined:setInterval(()=>{if(!document.hidden)refresh();},Math.max(30,Number(props.refresh_seconds)||90)*1000);
+    cleanup.push(()=>{if(interval!==undefined)clearInterval(interval);img.onload=null;img.onerror=null;img.removeAttribute('src');img.remove();});
+    if(video){const button=el('button','Cambiar a video');button.onclick=()=>switchMedia({...props,still:false,videoFailed:false});slot.append(button);}
   }else if(props.media_type==='embed'){
     const frame=el('iframe');frame.title=String(props.name||'Cámara pública');frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-presentation');frame.referrerPolicy=new URL(url).hostname==='www.youtube.com'?'strict-origin-when-cross-origin':'no-referrer';
     const target=new URL(url);if(['www.youtube.com','www.youtube-nocookie.com'].includes(target.hostname)){target.searchParams.set('autoplay','1');target.searchParams.set('mute','1');}
-    frame.src=target.href;slot.prepend(frame);note.textContent='';
+    slot.prepend(frame);cameraZoom(frame,cleanup);frame.src=target.href;note.remove();
     cleanup.push(()=>{frame.src='about:blank';frame.remove();});
   }else playVideo(slot,url,props.media_format,cleanup);
 }
 
-function playVideo(slot:HTMLElement,url:string,format:string|undefined,cleanup:(()=>void)[]){
+function playVideo(slot:HTMLElement,url:string,format:string|undefined,cleanup:(()=>void)[],fallback?:()=>void){
   slot.querySelector('p')?.remove();
   const video=el('video'),note=el('p','Conectando al video…','muted');video.controls=true;video.playsInline=true;video.muted=true;video.autoplay=true;slot.append(video,note);
+  cameraZoom(video,cleanup);
   let hls:Hls|undefined,closed=false;
+  const failed=()=>{if(closed)return;if(fallback){fallback();return;}note.textContent='Video no disponible.';hls?.stopLoad();};
+  const timer=fallback?setTimeout(failed,15000):undefined;
   const start=()=>{void video.play().catch(()=>{if(!closed)note.textContent='Reproducción automática bloqueada.';});};
   video.onloadedmetadata=()=>fitMedia(slot,video.videoWidth,video.videoHeight);
-  video.onplaying=()=>{note.textContent='Video recibido · sonido desactivado al abrir';};video.onerror=()=>{note.textContent='Video no disponible.';};
+  video.onplaying=()=>{clearTimeout(timer);note.textContent='Video recibido · sonido desactivado al abrir';};video.onerror=failed;
   if((format==='hls'||new URL(url).pathname.toLowerCase().endsWith('.m3u8'))&&Hls.isSupported()){
     hls=new Hls();hls.on(Hls.Events.MEDIA_ATTACHED,()=>hls?.loadSource(url));hls.on(Hls.Events.MANIFEST_PARSED,start);
-    hls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal){note.textContent='Video no disponible.';hls?.stopLoad();}});hls.attachMedia(video);
+    hls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)failed();});hls.attachMedia(video);
   }else{video.src=url;start();}
-  cleanup.push(()=>{closed=true;video.onplaying=null;video.onerror=null;video.onloadedmetadata=null;video.pause();hls?.destroy();video.removeAttribute('src');video.load();video.remove();});
+  cleanup.push(()=>{closed=true;clearTimeout(timer);video.onplaying=null;video.onerror=null;video.onloadedmetadata=null;video.pause();hls?.destroy();video.removeAttribute('src');video.load();video.remove();});
 }

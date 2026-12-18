@@ -1,3 +1,5 @@
+import {cameraBrowser} from './camera-browser';
+import type {IndexInfo} from './camera-worker';
 import {setupKiwiHealth,kiwiLegend} from './kiwi-health';
 import {setupCones,isCamera,coneControl,cameraVisibility,cameraEditor,hoverCamera} from './camera-cones';
 import * as maplibregl from 'maplibre-gl';
@@ -19,7 +21,7 @@ import {bindSeamarks,seamarkFields} from './seamarks';
 
 type Props = Record<string, any>;
 type Layer = AtlasMetadata & {id:string;name:string;group:string;color:string;kind:string;interval:number;source:string;coverage:string;url:string;state:string;count:number|null;fetched_at?:string;attempted_at?:string;error?:string;stale:boolean};
-type Payload = {layer:Layer;data?:GeoJSON.FeatureCollection;raster?:ImageSource;vector?:maplibregl.VectorSourceSpecification;note?:string;coverage?:{code:string;name:string;count:number;note:string}[];diagnostics?:Props[];summary?:Props;history?:Props[];items?:Props[];tool?:string;provider?:string;area?:{lat:number;lon:number;radius_nm?:number};quota?:Props;deferred?:boolean};
+type Payload = {camera_index?:IndexInfo;layer:Layer;data?:GeoJSON.FeatureCollection;raster?:ImageSource;vector?:maplibregl.VectorSourceSpecification;note?:string;coverage?:{code:string;name:string;count:number;note:string}[];diagnostics?:Props[];summary?:Props;history?:Props[];items?:Props[];tool?:string;provider?:string;area?:{lat:number;lon:number;radius_nm?:number};quota?:Props;deferred?:boolean};
 const $ = <T extends HTMLElement = HTMLElement>(id:string) => document.getElementById(id) as T;
 maplibregl.setWorkerUrl('/maplibre-worker.mjs');
 function el<K extends keyof HTMLElementTagNameMap>(tag:K,text?:string,className?:string){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(className)n.className=className;return n;}
@@ -46,6 +48,8 @@ function showKiwi(p:Props){
 let newsTopics:string[]=Array.isArray(stored.newsTopics)?selectedNewsTopics(stored.newsTopics):NEWS_TOPICS.map(([key])=>key);
 let newsTopicsOnly=typeof stored.newsTopicsOnly==='boolean'?stored.newsTopicsOnly:true;
 const selected = new Set<string>(Array.isArray(stored.selected)?stored.selected:['earthquakes']);
+let browserPanel:ReturnType<typeof cameraBrowser>|undefined;
+function closeBrowser(){browserPanel?.destroy();browserPanel=undefined;}
 let map:GLMap|undefined, layers:Layer[]=[], ready=false, panelToken=0;
 let mapStatus:ReturnType<typeof trackMapStatus>|undefined;
 let featurePreview:ReturnType<typeof setupFeaturePreview>|undefined;
@@ -174,6 +178,7 @@ function renderLayers(){
           resolution.onchange=()=>{modisMaxZoom=Number(resolution.value);drawLayer(l.id);save();};labelResolution.append(resolution);controls.append(labelResolution);
           controls.append(el('p','Producto de 250 m nominales. Valores de tesela en el ecuador; varían con la latitud. Los niveles medio y bajo usan la misma imagen con menor detalle. Ampliar más no añade detalle.','detail-note'));
         }
+        if(l.id==='cctv'&&browserPanel)controls.append(browserPanel.root);
         if(isCamera(l.id))controls.append(coneControl(l.id));
         if(l.id==='kiwisdr'){
           const label=el('label','Mostrar receptores'),select=el('select');
@@ -223,7 +228,7 @@ function renderLayers(){
       return row;
   }
 }
-function toggle(id:string,on:boolean){if(on){selected.add(id);void loadLayer(id).then(()=>{const l=layers.find(l=>l.id===id);if(selected.has(id)&&l&&['tool','catalog','indicator'].includes(l.kind))showLayer(id);});}else{selected.delete(id);queryCentres.delete(id);setVisibility(id,false);closeSourceWindows(id);if(id==='gdelt'){closeSourceWindows('news');newsMapData=undefined;newsMapSignature='';newsMapArticles.clear();}closeDetails();}save();renderLayers();}
+function toggle(id:string,on:boolean){if(on){selected.add(id);void loadLayer(id).then(()=>{const l=layers.find(l=>l.id===id);if(selected.has(id)&&l&&['tool','catalog','indicator'].includes(l.kind))showLayer(id);});}else{selected.delete(id);if(id==="cctv")closeBrowser();queryCentres.delete(id);setVisibility(id,false);closeSourceWindows(id);if(id==='gdelt'){closeSourceWindows('news');newsMapData=undefined;newsMapSignature='';newsMapArticles.clear();}closeDetails();}save();renderLayers();}
 function setVisibility(id:string,visible:boolean){if(!map||!ready)return;if(id==='gdelt'&&map.getLayer('news-focus')&&!visible)map.setLayoutProperty('news-focus','visibility','none');if(!visible){mapStatus?.clearSource(id);if(id==='seamarks')mapStatus?.clearSource('seamarks-data');featurePreview?.clear(id);}for(const suffix of ['raster','relief','fill','line','clusters','points','health']){const name=id+'-'+suffix;if(map.getLayer(name))map.setLayoutProperty(name,'visibility',visible?'visible':'none');}if(isCamera(id))cameraVisibility(id,layers.find(l=>l.id===id)!.color,visible);}
 function applyOpacity(l:Layer){if(!map)return;for(const [suffix,property] of [['relief','hillshade-exaggeration'],['raster','raster-opacity'],['fill','fill-opacity'],['line','line-opacity']] as const)if(map.getLayer(l.id+'-'+suffix))map.setPaintProperty(l.id+'-'+suffix,property,opacities[l.id]??(l.id==='night'?.35:l.id==='seamarks'?1:.65));}
 async function loadLayer(id:string){
@@ -238,10 +243,17 @@ async function loadLayer(id:string){
     }
     const area=queryCentres.get(id);
     const params=area?'?'+new URLSearchParams({lat:String(area.lat),lon:String(area.lon)}):id==='aircraft'&&aircraftArea?'?'+new URLSearchParams({provider:aircraftProvider,lat:String(aircraftArea.lat),lon:String(aircraftArea.lon),radius:String(aircraftArea.radius)}):'';
-    const payload=await api<Payload>('/api/layers/'+id+params);
+    const payload=await api<Payload>('/api/layers/'+id+(id==='cctv'?'?indexed=true':params));
     if(id==='wikidata'&&payloads.get(id)?.data)payload.data=payloads.get(id)!.data;
     if(layer?.area_query&&!payload.data&&map?.getSource(id)){
       (map.getSource(id) as GeoJSONSource).setData({type:'FeatureCollection',features:[]});
+    }
+    if(id==='cctv'&&payload.camera_index&&map&&selected.has(id)){
+      closeBrowser();
+      browserPanel=cameraBrowser(map,payload.camera_index,features=>{
+        if(payloads.get(id)!==payload||!selected.has(id))return;
+        payload.data={type:'FeatureCollection',features};drawLayer(id);
+      },()=>void loadLayer(id),()=>toggle('countries',!selected.has('countries')));
     }
     payloads.set(id,payload);layers=layers.map(l=>l.id===id?payload.layer:l);nextPoll.set(id,Date.now()+payload.layer.interval*1000);drawLayer(id);
   }
@@ -286,14 +298,15 @@ function drawLayer(id:string){
     if(['aircraft','vessels'].includes(id))data={...data,features:data.features.map(f=>{const stamp=Date.parse(f.properties?.observed_at),age=(Date.now()-stamp)/1000;return {...f,properties:{...f.properties,_old:l.stale||!Number.isFinite(stamp)||age> (id==='aircraft'?90:180)||age< -30}};})};
     if(map.getSource(source))(map.getSource(source) as GeoJSONSource).setData(data);
     else{
-      const isPoints=l.kind==='points'||id==='wikidata';map.addSource(source,{type:'geojson',data,...(id==='kiwisdr'?{promoteId:'id'}:{}),...(l.credit?{attribution:l.credit}:{}),...(id==='vessels'?{attribution:'<a href="https://www.digitraffic.fi/en/marine-traffic/">Fintraffic / digitraffic.fi</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>'}:{}),...(isPoints?{cluster:true,clusterRadius:45,clusterMaxZoom:10}:{})});
+      const isPoints=l.kind==='points'||id==='wikidata';map.addSource(source,{type:'geojson',data,...(id==='kiwisdr'?{promoteId:'id'}:{}),...(l.credit?{attribution:l.credit}:{}),...(id==='vessels'?{attribution:'<a href="https://www.digitraffic.fi/en/marine-traffic/">Fintraffic / digitraffic.fi</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>'}:{}),...(isPoints&&!p.camera_index?{cluster:true,clusterRadius:45,clusterMaxZoom:10}:{})});
       if(isPoints){
         const icons=registerMarker(map,id,l.color,l.icon);
+        const videoIcon=id==='cctv'?registerMarker(map,'cctv-video','#ffb44c',l.icon||id).point:icons.point;
         map.addLayer({id:id+'-clusters',source,type:'symbol',filter:['has','point_count'],layout:{visibility:visible,'icon-image':icons.cluster,'icon-allow-overlap':true,'icon-ignore-placement':true,'text-field':id==='gdelt'?['concat',['get','point_count_abbreviated'],data.features.some(f=>f.properties?.method)?' ubic.':' reg.']:['get','point_count_abbreviated'],'text-size':id==='gdelt'?11:12,'text-font':['Open Sans Bold'],'text-offset':[1.25,0],'text-allow-overlap':true,'text-ignore-placement':true,'text-optional':true},paint:{'text-color':'#ffffff','text-halo-color':'#0b1b29','text-halo-width':1}});
-        map.addLayer({id:id+'-points',source,type:'symbol',filter:['!', ['has','point_count']],layout:{visibility:visible,'icon-image':icons.point,'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-size':id==='earthquakes'?['interpolate',['linear'],['coalesce',['get','magnitude'],1],0,.7,8,1.3]:1,'icon-rotate':['aircraft','vessels'].includes(id)?['to-number',['coalesce',['get','heading'],['get','course_deg']],0]:0,'icon-rotation-alignment':['aircraft','vessels'].includes(id)?'map':'viewport'},paint:{'icon-opacity':['case',['boolean',['get','_old'],false],.45,1]}});
+        map.addLayer({id:id+'-points',source,type:'symbol',filter:['!', ['has','point_count']],layout:{visibility:visible,'icon-image':id==='cctv'?['match',['get','media_mode'],['video','mjpeg','dual'],videoIcon,icons.point]:icons.point,'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-size':id==='earthquakes'?['interpolate',['linear'],['coalesce',['get','magnitude'],1],0,.7,8,1.3]:1,'icon-rotate':['aircraft','vessels'].includes(id)?['to-number',['coalesce',['get','heading'],['get','course_deg']],0]:0,'icon-rotation-alignment':['aircraft','vessels'].includes(id)?'map':'viewport'},paint:{'icon-opacity':['case',['boolean',['get','_old'],false],.45,1]}});
         if(id==='kiwisdr')setupKiwiHealth(map);
         if(!pointHandlers.has(id)){pointHandlers.add(id);
-        map.on('click',id+'-clusters',async e=>{const f=e.features?.[0];if(!f)return;try{const current=map!.getSource(source) as GeoJSONSource;if(id==='gdelt'){const leaves=await current.getClusterLeaves(Number(f.properties.cluster_id),5000,0);if(map!.getSource(source)===current&&selected.has(id))openNewsGroup(groupNews(leaves),leaves.length,readNews);return;}const z=await current.getClusterExpansionZoom(Number(f.properties.cluster_id));map!.easeTo({center:(f.geometry as GeoJSON.Point).coordinates as [number,number],zoom:z});}catch{}});
+        map.on('click',id+'-clusters',async e=>{const f=e.features?.[0];if(!f)return;try{const current=map!.getSource(source) as GeoJSONSource;if(id==='gdelt'){const leaves=await current.getClusterLeaves(Number(f.properties.cluster_id),5000,0);if(map!.getSource(source)===current&&selected.has(id))openNewsGroup(groupNews(leaves),leaves.length,readNews);return;}const z=id==='cctv'&&f.properties.cluster_id==null?Math.min(18,map!.getZoom()+2):await current.getClusterExpansionZoom(Number(f.properties.cluster_id));map!.easeTo({center:(f.geometry as GeoJSON.Point).coordinates as [number,number],zoom:z});}catch{}});
         map.on('click',id+'-points',e=>{const f=e.features?.[0];if(f){if(id==='cctv')void openCamera(f.properties);else if(id==='kiwisdr')void openReceiver(f.properties);else if(id==='gdelt'){const articles=groupNews(e.features||[]);if(articles.length>1)openNewsGroup(articles,e.features!.length,readNews);else readNews(articles[0]);}else void showFeature(id,{...f.properties,coordinates:f.geometry.type==='Point'?f.geometry.coordinates:undefined});}});
         map.on('mousemove',id+'-points',e=>{const f=e.features?.[0];if(f){if(isCamera(id))hoverCamera(id,f.properties);featurePreview?.show(id,f,l.color,!!payloads.get(id)?.layer.stale);}});
         map.on('mouseleave',id+'-points',()=>{if(isCamera(id))hoverCamera(id);featurePreview?.clear(id);});
@@ -439,7 +452,7 @@ function initMap(){
     mapStatus=trackMapStatus(map,$('map-message'),id=>id==='seamarks-data'?'Metadatos de señalización marítima':basemapLabel(id)||layers.find(layer=>layer.id===id)?.name||'Mapa',basemaps.handleFailure);
   }catch(e){$('map-message').hidden=false;$('map-message').textContent='El mapa necesita WebGL. '+String(e);}
 }
-$('layer-search').oninput=renderLayers;$('clear-layers').onclick=()=>{for(const id of selected)setVisibility(id,false);selected.clear();queryCentres.clear();newsMapData=undefined;newsMapSignature='';newsMapArticles.clear();closeSourceWindows();closeDetails();save();renderLayers();};$('close-details').onclick=closeDetails;
+$('layer-search').oninput=renderLayers;$('clear-layers').onclick=()=>{for(const id of selected)setVisibility(id,false);closeBrowser();selected.clear();queryCentres.clear();newsMapData=undefined;newsMapSignature='';newsMapArticles.clear();closeSourceWindows();closeDetails();save();renderLayers();};$('close-details').onclick=closeDetails;
 $('news-trends-button').onclick=openNewsTool;
 $('world-view').onclick=()=>map?.fitBounds([[-180,-70],[180,75]],{padding:40});$('south-view').onclick=()=>map?.fitBounds([[-81,-56],[-34,13]],{padding:40});
 $('menu-toggle').onclick=()=>{document.body.classList.toggle('menu-closed');$('menu-toggle').setAttribute('aria-expanded',String(!document.body.classList.contains('menu-closed')));setTimeout(()=>map?.resize(),0);};if(matchMedia('(max-width:700px)').matches){document.body.classList.add('menu-closed');$('menu-toggle').setAttribute('aria-expanded','false');}

@@ -808,3 +808,45 @@ test('Finlandia conserva una orientación independiente para cada vista',async({
   await page.locator('#close-details').click();
   await expect(cone).toHaveCount(0);
 });
+
+test('CCTV aplica zoom digital, desplazamiento y reinicio',async({page})=>{
+  const errors=await setup(page,['cctv'],false,'portrait');
+  await clickCenter(page);
+  const view=page.locator('.camera-viewport'),img=view.locator('img');
+  await expect.poll(()=>img.evaluate(n=>n.naturalHeight)).toBe(640);
+  await page.getByRole('button',{name:'Ampliar imagen'}).click();
+  await expect(img).toHaveJSProperty('tagName','IMG');
+  await view.press('ArrowDown');
+  await expect.poll(()=>img.evaluate(n=>n.style.transform)).toContain('-32px) scale(1.5)');
+  await view.press('0');
+  await expect(page.getByRole('button',{name:'Restablecer imagen'})).toHaveText('1×');
+  await expect(page.getByRole('button',{name:'Reducir imagen'})).toBeDisabled();
+  expect(errors).toEqual([]);
+});
+
+test('CCTV filtra el índice Argus, abre globo y vuelve a imagen si falla el video',async({page})=>{
+  const errors=await setup(page,['cctv']);
+  const data={type:'FeatureCollection',features:[]};
+  await page.route('**/api/layers/cctv**',route=>route.fulfill({json:{layer:definitions.find(l=>l.id==='cctv'),data,
+    camera_index:{version:'a',pages:1,count:2,generated:'2026-07-24T00:00:00Z'}}}));
+  await page.route('**/api/cameras/index/**',route=>route.fulfill({json:[
+    ['fixture',-50,-25,'Vista norte','AR','Córdoba','Tránsito','A','dual','RN9'],
+    ['fixture-2',-60,-30,'Costa','UY','Salto','Playa','B','image','']]}));
+  await page.route('**/api/cameras/fixture',route=>route.fulfill({json:{id:'fixture',name:'Vista norte',media_type:'image',
+    media_url:'https://example.org/portrait.svg',video_url:'https://example.org/failed.mp4'}}));
+  await page.reload();
+  await page.getByRole('searchbox',{name:'Buscar capas'}).fill('Cámaras públicas');
+  const panel=page.locator('.camera-browser');
+  await expect(panel).toContainText('1–2 de 2');
+  await panel.getByLabel('Agregar país').selectOption('AR');
+  await panel.getByLabel('Tipo de medio').selectOption('dual');
+  await panel.getByLabel('Buscar cámara').fill('cordoba RN9');
+  await expect(panel).toContainText('1–1 de 1');
+  await panel.getByText('Globo 3D').click();
+  await panel.getByText('Mapa 2D').click();
+  await panel.getByText('Cámara al azar').click();
+  await expect(page.locator('.source-window img')).toBeVisible();
+  await expect(page.locator('.source-window')).toContainText('Video no disponible');
+  await expect(page.getByRole('button',{name:'Cambiar a video'})).toBeVisible();
+  expect(errors).toEqual([]);
+});

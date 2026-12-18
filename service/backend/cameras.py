@@ -91,12 +91,22 @@ def parse_argus(data):
         coords = geometry.get("coordinates")
         if not isinstance(coords, list) or len(coords) < 2:
             continue
-        feed, stream, player = (public_url(props.get(k)) for k in ("feedUrl", "streamUrl", "playerUrl"))
+        feed, stream, player = (public_url(str(props.get(k) or "").strip()) for k in ("feedUrl", "streamUrl", "playerUrl"))
         fmt = props.get("feedType")
         kind = {"image": "image", "image/jpeg": "image", "mjpeg": "image", "m3u8": "video", "mp4": "video"}.get(fmt, "external")
         if props.get("directEligible") is not True:
             kind = "external"
         media = (player or feed or stream) if kind == "external" else (stream or feed) if kind == "video" else feed
+        # An explicitly published stream is independent of image eligibility.
+        if stream and fmt in ("m3u8", "mp4") and props.get("source","").startswith("opencctv_"):
+            media, kind = stream, "video"
+        elif fmt == "iframe" and feed and props.get("directEligible") is True:
+            media, kind = feed, "embed"
+        elif fmt == "txdot-json" and feed and props.get("directEligible") is True and feed.startswith("https://its.txdot.gov/its/DistrictIts/GetCctvSnapshotByIcdId?"):
+            media, kind = feed, "image"
+        elif match := re.fullmatch(r"ipcamlive://([a-zA-Z0-9]+)", str(props.get("feedUrl"))):
+            media = "https://g0.ipcamlive.com/player/player.php?alias=" + match[1]
+            kind, fmt = "embed", "iframe"
         if not media:
             continue
         source_id = str(props.get("id") or media)
@@ -109,8 +119,10 @@ def parse_argus(data):
             refresh = max(30, min(3600, float(props.get("updateRate", 90000))/1000))
         except (TypeError, ValueError):
             refresh = 90
-        point = camera(identifier, coords[0], coords[1], props.get("name") or "Cámara pública", country, media, player or feed or stream,
-            kind=kind, category=categories.get(props.get("type"), props.get("type") or "Cámara pública"),
+        point = camera(identifier, coords[0], coords[1], props.get("name") or "Cámara pública", country, media, player or feed or stream or media,
+            kind=kind, video_url=stream if kind=="image" and stream!=feed else None,
+            route=props.get("route") or props.get("highway"), direction=props.get("direction"),
+            category=categories.get(props.get("type"), props.get("type") or "Cámara pública"),
             provider=props.get("source") or "Argus", catalog="Argus", catalog_url=ARGUS_REPO,
             media_format="hls" if fmt == "m3u8" else fmt, location=props.get("city"),
             source_record_id=props.get("id"), country_label=country_label, refresh_seconds=refresh,
@@ -245,7 +257,7 @@ async def ushuaia(http):
         approximate=True, coordinate_source=coordinate_source)]
 
 
-async def cctv(http):
+async def cctv(http, regional_only=False):
     async def dgt():
         return parse_dgt(await http.json("https://www.dgt.es/.content/.assets/json/camaras.json"))
     async def madrid():
@@ -270,6 +282,8 @@ async def cctv(http):
                     break
         return result
     jobs = [("Live Environment Streams · copia local", "MULTI", live_streams), ("Argus · copia local", "MULTI", argus), ("DGT", "ES", dgt), ("Madrid", "ES", madrid), ("Caltrans D4", "US", caltrans), ("DAER-RS", "BR", daer), ("Turismo Ushuaia", "AR", lambda: ushuaia(http))]
+    if regional_only:
+        jobs = jobs[2:]
     jobs += [(f"OSM {COUNTRIES[code]}", code, lambda code=code: osm_country(http, code)) for code in ("AR", "CL", "BO", "PY", "BR", "UY")]
 
     async def run(name, code, fn):

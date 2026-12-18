@@ -4,6 +4,7 @@ import time
 from .catalog import BY_ID, LAYERS
 from .atlas import ADAPTERS as EXTRA, LOCAL, REGIONAL
 from .cameras import cctv
+from . import camera_index
 from .core import Upstream, iso, log, read_cache, write_cache
 from .providers import ADAPTERS
 from .intelligence import ADAPTERS as INTELLIGENCE_ADAPTERS
@@ -11,7 +12,16 @@ from .airtraffic import AirTraffic
 from .marine import vessels
 from .news_topics import annotate_topics
 
-ADAPTERS["cctv"] = cctv
+async def regional_cameras(http):
+    payload = await cctv(http, regional_only=True)
+    seen = camera_index.media_ids()
+    features = payload['data']['features']
+    features[:] = [f for f in features if camera_index.media_id(f["properties"]["media_url"]) not in seen]
+    payload["index_version"] = camera_index.manifest()["version"]
+    return payload
+
+
+ADAPTERS["cctv"] = regional_cameras
 ADAPTERS.update(INTELLIGENCE_ADAPTERS)
 ADAPTERS['vessels'] = vessels
 ADAPTERS.update(EXTRA)
@@ -28,6 +38,8 @@ class LayerService:
     def snapshot(self, key):
         if key not in self.memory:
             self.memory[key] = {} if key in LOCAL or key in REGIONAL else read_cache("layer-"+key) or {}
+            if key == "cctv" and self.memory[key].get("payload",{}).get("index_version") != camera_index.manifest()["version"]:
+                self.memory[key] = {}
             if key == "modis" and not self.memory[key].get("payload", {}).get("raster", {}).get("products"):
                 self.memory[key] = {}
             if key == "seamarks" and not {"raster", "vector"} <= self.memory[key].get("payload", {}).keys():

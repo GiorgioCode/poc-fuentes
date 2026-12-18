@@ -1,0 +1,18 @@
+.camera-frame{background:#050c12;border-radius:5px;overflow:hidden;display:flex;flex-direction:column}
+.camera-viewport{overflow:hidden;position:relative;touch-action:none;user-select:none;line-height:0;min-height:0}
+.camera-viewport.magnified{cursor:grab}
+.camera-viewport.magnified:active{cursor:grabbing}
+.camera-viewport.magnified iframe{pointer-events:none}
+.camera-zoom{display:flex;gap:4px;align-items:center;justify-content:center;flex-wrap:wrap;padding:5px;background:#101d29}
+.camera-zoom button{font-size:.85rem;padding:.32rem;min-width:33px;min-height:32px;line-height:1.15}
+.camera-zoom button:nth-child(2){min-width:59px;font-variant-numeric:tabular-nums;color:var(--accent)}
+.camera-zoom button:disabled{opacity:.45;cursor:default}
+.camera-frame.expanded{position:fixed;inset:0;z-index:10}
+.camera-frame:is(:fullscreen,.expanded) .camera-viewport{flex:1}
+.source-window .camera-frame:is(:fullscreen,.expanded) :is(img,video,iframe){height:100%;max-height:none;min-height:0}
+.camera-browser{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;width:100%;min-width:0;flex-basis:100%}
+.camera-browser :is(small,input,select,div){grid-column:1/-1;width:100%;min-width:0;box-sizing:border-box}
+.camera-browser small{color:#bbceda;line-height:1.4}
+.camera-browser div:empty{display:none}
+.camera-browser button{font-size:12px;white-space:normal}
+.camera-browser select,.camera-browser input[type=search]{background:#0b1924;color:#edf5fa;border:1px solid #354b5a;padding:6px;border-radius:4px}

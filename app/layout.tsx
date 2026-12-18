@@ -2,6 +2,7 @@ import {projectTitle} from './title';
 import type { Metadata, Viewport } from 'next';
 import '../frontend/style.css';
 import '../frontend/kiwi.css';
+import '../frontend/cameras.css';
 
 export const metadata: Metadata = {
   title: projectTitle,

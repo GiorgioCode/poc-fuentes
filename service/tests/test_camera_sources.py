@@ -116,3 +116,49 @@ def test_api_only():
         response = client.get("/api/health")
         assert response.headers["cache-control"] == "no-store"
         assert response.json()["mode"] == "api"
+
+
+def test_index_pages_and_detail():
+    from backend import app as module
+    from backend.camera_index import read
+    with TestClient(module.app, headers={'Authorization':'Bearer '+'a'*64}) as client:
+        payload = client.get('/api/layers/cctv?indexed=true').json()
+        meta = payload['camera_index']
+        assert meta['count'] == sum(meta['countries'].values()) == sum(meta['catalogs'].values())
+        assert payload['data']['features'] == []
+        assert all(len(read('map/'+str(i))) < 4_000_000 for i in range(meta['pages']))
+        path = '/api/cameras/index/0?version='
+        assert client.get(path+'old').status_code == 409
+        rows = client.get(path+meta['version']).json()
+        row = next(r for r in rows if r[0].startswith('argus-'))
+        assert len(row) == 10 and not any(str(field).startswith('https://') for field in row)
+        detail = client.get('/api/cameras/'+row[0]).json()
+        assert detail['name'] == row[3] and detail['media_url']
+        assert client.get('/api/cameras/argus-bad').status_code == 404
+
+
+def test_dual_and_embedded_camera():
+    points = cameras.parse_argus(collection([
+        record(id='a',feedType='image',directEligible=True,feedUrl='https://example.org/photo.jpg',
+               streamUrl='https://example.org/movie.m3u8',highway='A3'),
+        record(id='b',feedType='iframe',directEligible=True,feedUrl='https://example.org/player')]))
+    first, second = (f['properties'] for f in points)
+    assert first['media_type']=='image' and first['video_url'].endswith('movie.m3u8')
+    assert first['route']=='A3'
+    assert second['media_type']=='embed'
+
+
+def test_txdot_image(monkeypatch):
+    from backend import app as module
+    url = 'https://its.txdot.gov/its/DistrictIts/GetCctvSnapshotByIcdId?id=1'
+    async def camera(_):
+        return dict(media_type='image',media_format='txdot-json',media_url=url)
+    async def snapshot(target, **kwargs):
+        assert target == url
+        return '{"snippet":"/9j/2Q=="}'
+    monkeypatch.setattr(module,'camera',camera)
+    monkeypatch.setattr(module.service.http,'text',snapshot)
+    with TestClient(module.app, headers={'Authorization':'Bearer '+'a'*64}) as client:
+        response = client.get('/api/cameras/test-txdot/image')
+        assert response.headers['content-type']=='image/jpeg'
+        assert response.content == bytes.fromhex('ffd8ffd9')

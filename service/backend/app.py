@@ -4,6 +4,7 @@ from typing import Literal
 import asyncio
 import json
 import hmac
+import base64
 import re
 import time
 
@@ -12,7 +13,8 @@ from fastapi.responses import Response, JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .cameras import PROXY_HOSTS
-from .core import iso
+from .core import iso, public_url
+from . import camera_index
 from .config import setting
 from .service import LayerService
 from .atlas import REGIONAL, LOCAL
@@ -60,8 +62,14 @@ async def layers():
 
 
 @app.get("/api/layers/{layer_id}")
-async def layer(layer_id: str, lat: float = Query(-34.6, ge=-90, le=90), lon: float = Query(-58.4, ge=-180, le=180), radius: int = Query(250, ge=1, le=250), provider: Literal['adsb_fi', 'adsb_lol'] = 'adsb_fi'):
+async def layer(layer_id: str, indexed:bool=False, lat: float = Query(-34.6, ge=-90, le=90), lon: float = Query(-58.4, ge=-180, le=180), radius: int = Query(250, ge=1, le=250), provider: Literal['adsb_fi', 'adsb_lol'] = 'adsb_fi'):
     try:
+        if layer_id == 'cctv' and indexed:
+            index = camera_index.manifest()
+            metadata = service.metadata('cctv')
+            return {"layer": {**metadata, "state":"ready", "count":index["count"], "error":None, "stale":False},
+                    "camera_index": index, "data":{"type":"FeatureCollection","features":[]},
+                    "coverage":[{"code":cc,"name":cc,"count":n} for cc,n in index["countries"].items()]}
         if layer_id=='gdelt':
             result=await unified_news()
             metadata=service.metadata('gdelt')
@@ -80,10 +88,12 @@ async def layer(layer_id: str, lat: float = Query(-34.6, ge=-90, le=90), lon: fl
             # Hundreds of thousands of cameras: keep stream URLs and metadata in
             # the backend. /api/cameras/{id} supplies them when a point is opened.
             data = payload['data']
+            fields = ("id","name","camera_direction","approximate")
+            if "index_version" in payload:
+                fields += ("country","provider","category","location","media_type","media_format")
             payload = {**payload, 'data': {**data, 'features': [
-                {**point, 'properties': {
-                    key: point['properties'][key] for key in ('id', 'name', 'camera_direction', 'approximate')
-                    if point['properties'].get(key) is not None}}
+                {**point, 'properties': {key:point["properties"][key] for key in fields
+                    if point["properties"].get(key) is not None}}
                 for point in data['features']]}}
             return Response(json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(',', ':')), media_type='application/json')
         return payload
@@ -200,11 +210,36 @@ async def gdelt_translate(identifier: str, request: Request, source: str = Query
         raise HTTPException(exc.status, str(exc))
 
 
+@app.get("/api/cameras/index/{page}")
+async def camera_page(page: int, version:str):
+    meta = camera_index.manifest()
+    if version != meta["version"]:
+        raise HTTPException(409, "El catálogo cambió. Actualizar la capa.")
+    if not 0 <= page < meta["pages"]:
+        raise HTTPException(404, "Página inexistente")
+    return Response(await asyncio.to_thread(camera_index.read, "map/"+str(page)),media_type="application/json")
+
+
 @app.get("/api/cameras/{identifier}")
 async def camera(identifier: str):
-    result = await service.find("cctv", identifier)
+    if identifier.startswith(("argus-", "les-")):
+        result = await asyncio.to_thread(camera_index.detail,identifier)
+    else:
+        result = await service.find("cctv", identifier)
     if not result:
         raise HTTPException(404, "Cámara no registrada")
+    if result.get("provider")=="windy" and setting("WINDY_API_KEY"):
+        match = re.fullmatch(r"windy_([0-9]+)", str(result.get("source_record_id")))
+        if match:
+            try:
+                data = await service.http.json("https://api.windy.com/webcams/api/v3/webcams/"+match[1]+"?include=images",
+                    headers={"x-windy-api-key":setting("WINDY_API_KEY")}, attempts=1)
+                images=data.get("images",{})
+                preview=public_url((images.get("current") or {}).get("preview")) or public_url((images.get("daylight") or {}).get("preview"))
+                if preview:
+                    result.update(media_url=preview,temporary_image=True)
+            except Exception:
+                pass  # Keep the published image and operator link.
     return result
 
 
@@ -247,7 +282,8 @@ async def nearby(identifier: str, freq: float | None = Query(None, ge=0, le=2000
 @app.get("/api/cameras/{identifier}/image")
 async def camera_image(identifier: str):
     item = await camera(identifier)
-    if item.get("media_type") != "image" or urlparse(item["media_url"]).hostname not in PROXY_HOSTS:
+    txdot = item.get("media_format")=="txdot-json" and item["media_url"].startswith("https://its.txdot.gov/its/DistrictIts/GetCctvSnapshotByIcdId?")
+    if item.get("media_type") != "image" or (not txdot and urlparse(item["media_url"]).hostname not in PROXY_HOSTS):
         raise HTTPException(400, "Imagen disponible directamente en la fuente original")
     async with media_locks.setdefault(identifier, asyncio.Lock()):
         cached = media_cache.get(identifier)
@@ -255,7 +291,14 @@ async def camera_image(identifier: str):
             content, kind = cached[1:]
         else:
             try:
-                content, kind = await service.http.media(item["media_url"], PROXY_HOSTS)
+                if txdot:
+                    data=json.loads(await service.http.text(item["media_url"],limit=4_000_000,attempts=1))
+                    content=base64.b64decode(data["snippet"],validate=True)
+                    if not content.startswith(b"\xff\xd8"):
+                        raise ValueError("JPEG de TxDOT no válido")
+                    kind="image/jpeg"
+                else:
+                    content, kind = await service.http.media(item["media_url"], PROXY_HOSTS)
                 if not kind.startswith("image/"):
                     raise ValueError("El medio no es una imagen")
                 if len(media_cache) > 64:

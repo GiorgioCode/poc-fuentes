@@ -12,3 +12,5 @@ service/.cache/
 service/**/__pycache__/
 service/.pytest_cache/
 service/tests/
+service/data/argus-cameras.geojson
+service/data/live-environment-streams.geojson
