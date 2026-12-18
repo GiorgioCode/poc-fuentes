@@ -5,7 +5,7 @@ Esta carpeta se puede copiar a un repositorio propio. Incluye el visor en Next.j
 ## Arquitectura
 
 - **Vercel** sirve la página y el mapa. El servidor de Next.js valida la sesión y reenvía las peticiones HTTP de `/api/*` con una clave de servicio. El navegador mantiene las rutas relativas para consultar datos, traducir noticias y cargar imágenes.
-- **Un servidor persistente** ejecuta `service/` con un proceso Uvicorn. Conserva caché, cuotas, sesiones y modelos. El audio y el espectro de KiwiSDR viajan directamente del navegador a esa API mediante WebSocket. La detección y decodificación se ejecutan en el navegador.
+- **FastAPI** se ejecuta desde `service/`. En Vercel usa una función Python. En Docker conserva la caché y los modelos en un volumen. El audio y el espectro de KiwiSDR viajan directamente del navegador a esa API mediante WebSocket. La detección y decodificación se ejecutan en el navegador.
 - **Datos**. Los catálogos forman parte de la imagen de la API. Los modelos opcionales de traducción se instalan por separado en el volumen. El repositorio no incluye claves, cachés ni modelos descargados.
 
 ## Acceso
@@ -14,7 +14,7 @@ La primera vez ejecutá `npm run init:env` desde la raíz con Node.js 22. Genera
 
 Cambiá `ATLAS_USERNAME` y `ATLAS_PASSWORD` en `.env.local` y reiniciá Next.js para cambiar las credenciales locales. En Vercel cambiá las variables en la configuración del proyecto y volvé a desplegar. Los campos de usuario y contraseña admiten hasta 128 y 256 caracteres respectivamente. El acceso queda bloqueado si faltan los valores.
 
-La sesión dura ocho horas y se guarda en una cookie firmada HttpOnly. El botón **Salir** la elimina. El servidor emite una autorización de 45 segundos para iniciar cada conexión de radio. La API sólo deja público su endpoint directo de salud. Cambiar la contraseña invalida las cookies anteriores. Las conexiones de radio ya abiertas en otros dispositivos siguen activas hasta desconectarse.
+La sesión dura ocho horas y se guarda en una cookie firmada HttpOnly. El botón **Salir** la elimina. El servidor emite una autorización de 45 segundos para iniciar cada conexión de radio. En local, la API permite consultar su estado sin credenciales. Cambiar la contraseña invalida las cookies anteriores. Las conexiones de radio ya abiertas en otros dispositivos siguen activas hasta desconectarse.
 
 ## Probar en local
 
@@ -35,28 +35,26 @@ Si preferís Python 3.12 sin Docker, levantá la API en otra terminal con estos 
 cd service
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-local.txt
 python -m uvicorn backend.app:app --host 127.0.0.1 --port 8001
 ```
 
-## Publicar
+## Publicar en Vercel
 
-1. Elegí los dominios del visor y la API. Por ejemplo, `atlas.example.org` y `api.example.org`. En el servidor de la API, copiá `service/.env.example` a `service/.env`. Configurá los dominios y la clave interna de la tabla. Guardá las claves de los proveedores únicamente en el servicio.
-2. Desde el servidor, dentro de `service/`, ejecutá `docker compose up -d --build`. Publicá el puerto local 8001 detrás de un proxy HTTPS que preserve el Host y admita WebSocket. Con Caddy podés usar [el ejemplo incluido](service/Caddyfile.example). Si usás un proveedor de contenedores, indicá `service/` como contexto, montá un volumen con permisos de escritura para el usuario atlas en `/state` y configurá las variables en el proveedor. Mantené una sola réplica para que las cuotas y las sesiones se compartan correctamente.
-3. Verificá `https://api.example.org/api/health`. Para habilitar traducción local al español ejecutá `docker compose exec api python scripts/setup_translation.py` una vez con acceso a Internet. Reservá varios GB para los modelos, descargas y cachés. En instalación Python ejecutá el mismo script dentro del entorno virtual.
-4. Importá el repositorio en Vercel. Elegí como **Root Directory** la carpeta que contiene este README y `next.config.mjs`. Si subiste sólo esta carpeta, usá la raíz. Elegí Next.js, Node.js 22 y configurá las cuatro variables del visor antes de compilar. El proyecto incluye `vercel.json` y el archivo de bloqueo de npm.
-5. Publicá, iniciá sesión y comprobá `/api/health`, `/api/layers`, el árbol de fuentes, una cámara y el audio de una estación con cupo. Si el dominio definitivo del visor cambia, actualizá `ATLAS_WEB_ORIGINS` y recreá la API con `docker compose up -d`. Si cambia el dominio de la API, volvé a compilar en Vercel.
+El proyecto usa [Vercel Services](https://vercel.com/docs/services) con dos servicios definidos en `vercel.json`. La raíz del proyecto es la del repositorio. El servicio `web` ejecuta Next.js y el servicio `sources` carga `service/main.py` con Python 3.12. El único acceso directo a FastAPI desde el navegador es la ruta de WebSocket de radio, que comprueba el origen y el permiso firmado. Next.js comprueba la sesión en las consultas HTTP.
 
-| Dónde | Variable | Valor de ejemplo |
-| --- | --- | --- |
-| Vercel | ATLAS_USERNAME | Usuario elegido |
-| Vercel | ATLAS_PASSWORD | Contraseña larga y exclusiva |
-| Vercel y API | ATLAS_SERVICE_SECRET | Misma clave privada en ambos, generada con `openssl rand -hex 32` |
-| Vercel | ATLAS_API_ORIGIN | https://api.example.org |
-| API | ATLAS_API_HOSTS | api.example.org,127.0.0.1,localhost |
-| API | ATLAS_WEB_ORIGINS | https://atlas.example.org,https://mi-atlas.vercel.app |
+Configurá estas variables privadas en el proyecto antes de desplegar.
 
-El origen de la API es público y se incorpora al código del navegador al compilar. Usá sólo esquema y dominio, sin ruta, credenciales ni secretos. Cada vista previa de Vercel que necesite radio requiere su origen exacto en la lista. Los operadores de cámaras y radio pueden restringir conexiones desde centros de datos o navegadores HTTPS.
+| Variable | Uso |
+| --- | --- |
+| ATLAS_USERNAME | Usuario de acceso |
+| ATLAS_PASSWORD | Contraseña de acceso |
+| ATLAS_SERVICE_SECRET | Clave compartida entre servicios, generada con `openssl rand -hex 32` |
+| ATLAS_WEB_ORIGINS | Opcional para dominios personalizados de radio. Lista de orígenes HTTPS separados por comas |
+
+Vercel genera `ATLAS_INTERNAL_API` en ejecución mediante un [enlace privado entre servicios](https://vercel.com/docs/services/bindings). No hay que definirla manualmente. `ATLAS_API_ORIGIN` se ignora en Vercel y se conserva para el desarrollo local. Después del despliegue, iniciá sesión y verificá `/api/health` y `/api/layers`. El primero debe devolver `status=ok` y el segundo un objeto con el arreglo `layers`.
+
+En Vercel la caché y los contadores de cuota se guardan en `/tmp` por instancia. Pueden reiniciarse y no constituyen una cuota global. El servicio usa el proveedor de traducción alternativo si no hay modelos locales. Las conexiones de radio están sujetas a la duración de la función y a los permisos del operador. Para ejecutar la traducción local con almacenamiento persistente, usá Docker y ejecutá `docker compose -f service/compose.yaml exec api python scripts/setup_translation.py`.
 
 Usá credenciales distintas en producción y pruebas. Mantené las variables privadas sin prefijo `NEXT_PUBLIC_`. Antes de abrir el servicio al público, limitá los intentos de acceso a `POST /auth/login` en el firewall de Vercel y las solicitudes a la API según tus cuotas. Revisá los permisos de redistribución de cada fuente. La autenticación es de cuenta única, sin registro ni recuperación por correo.
 

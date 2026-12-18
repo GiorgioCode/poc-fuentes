@@ -2,5 +2,5 @@
 !backend/
 !data/
 !scripts/
-!requirements.txt
+!requirements*.txt
 **/__pycache__/

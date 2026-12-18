@@ -307,7 +307,7 @@ export function mountKiwi(container:HTMLElement,id:string,station:string,operato
     const active=context;
     if(!active)return;
     try{
-      const target=new URL('/api/receivers/'+encodeURIComponent(id)+'/stream',process.env.NEXT_PUBLIC_ATLAS_API);
+      const target=new URL('/api/receivers/'+encodeURIComponent(id)+'/stream',process.env.NEXT_PUBLIC_ATLAS_API||location.origin);
       target.protocol=target.protocol==='https:'?'wss:':'ws:';
       status.classList.add('kiwi-checking');status.textContent='Conectando con KiwiSDR…';connectButton.textContent='Desconectar';visual.clear();
       const response=await fetch('/auth/radio?id='+encodeURIComponent(id),{cache:'no-store'});

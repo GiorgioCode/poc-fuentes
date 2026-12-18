@@ -65,6 +65,7 @@ function updateStatus(){const count=[...selected].filter(id=>layers.some(l=>l.id
 
 let previousFilter='';
 function renderLayers(){
+  if(!layers.length)return;
   const list=$('layer-list'), filter=$<HTMLInputElement>('layer-search').value.trim();
   const focus=document.activeElement;
   const focusedLayer=focus instanceof HTMLInputElement ? focus.dataset.layer : undefined;
@@ -427,8 +428,30 @@ document.addEventListener('keydown',e=>{
 });
 function clock(){$('clock').textContent=new Date().toLocaleTimeString('es-AR',{timeZone:'UTC',hourCycle:'h23'})+' UTC';}clock();setInterval(clock,1000);
 initMap();
-void api<{layers:Layer[]}>('/api/layers').then(result=>{layers=result.layers;for(const id of selected)if(!layers.some(l=>l.id===id))selected.delete(id);renderLayers();for(const id of selected)void loadLayer(id);}).catch(e=>{$('layer-list').replaceChildren(el('p','No se pudo consultar el backend: '+String(e),'layer-error'));});
-setInterval(()=>{if(document.hidden)return;for(const id of selected)if(Date.now()>=(nextPoll.get(id)||0))void loadLayer(id);},5000);
+async function loadCatalog(){
+  const list=$('layer-list');
+  const controls=['layer-search','clear-layers','news-trends-button'].map(id=> $<HTMLInputElement|HTMLButtonElement>(id));
+  for(const control of controls)control.disabled=true;
+  list.replaceChildren(el('p','Cargando catálogo…','muted'));
+  try{
+    const result=await api<{layers:Layer[]}>('/api/layers');
+    if(!Array.isArray(result.layers)||!result.layers.length)throw Error('Catálogo vacío.');
+    layers=result.layers;
+    for(const id of selected)if(!layers.some(l=>l.id===id))selected.delete(id);
+    renderLayers();
+  }catch(error){
+    layers=[];
+    const retry=el('button','Reintentar');
+    retry.onclick=()=>void loadCatalog();
+    $('active-status').textContent='Catálogo no disponible';
+    list.replaceChildren(el('p','Error al cargar el catálogo. '+(error instanceof Error?error.message:''),'layer-error'),retry);
+    return;
+  }
+  for(const control of controls)control.disabled=false;
+  for(const id of selected)void loadLayer(id);
+}
+void loadCatalog();
+setInterval(()=>{if(!layers.length||document.hidden)return;for(const id of selected)if(Date.now()>=(nextPoll.get(id)||0))void loadLayer(id);},5000);
 window.addEventListener('pagehide',()=>{panelToken++;closeSourceWindows();});
 // These controls are visible in the server HTML before the map module loads.
 $<HTMLButtonElement>('menu-toggle').disabled=false;

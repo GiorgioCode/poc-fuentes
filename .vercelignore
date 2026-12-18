@@ -1,4 +1,3 @@
-service/
 node_modules/
 .next/
 artifacts/
@@ -6,3 +5,10 @@ tests/
 *.tsbuildinfo
 .env*
 .vercel/
+service/.env
+service/.env.*
+service/.venv/
+service/.cache/
+service/**/__pycache__/
+service/.pytest_cache/
+service/tests/

@@ -1,0 +1,7 @@
+-r requirements.txt
+pytest==9.0.1
+ctranslate2==4.9.1
+sentencepiece==0.2.1
+minisbd==0.9.5
+sacremoses==0.1.1
+subword-nmt==0.3.8

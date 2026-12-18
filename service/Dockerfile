@@ -3,8 +3,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8001 CAPAS_CACHE_DIR=/stat
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 ca-certificates && rm -rf /var/lib/apt/lists/* \
     && useradd -m atlas && mkdir /state && chown atlas /state
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements*.txt .
+RUN pip install --no-cache-dir -r requirements-local.txt
 COPY backend/ backend/
 COPY scripts/ scripts/
 COPY data/ data/

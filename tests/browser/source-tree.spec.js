@@ -30,3 +30,23 @@ test('El árbol incluye todo el catálogo y conserva las ramas al buscar',async(
   await page.locator('#collapse-tree').click();
   await expect(list.locator('details[open]')).toHaveCount(0);
 });
+
+test('Un fallo del catálogo conserva el error y permite reintentar sin perder las capas',async({page})=>{
+  let attempts=0;
+  await page.addInitScript(()=>localStorage.setItem('atlas-state',JSON.stringify({selected:[]})));
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.hostname!=='127.0.0.1')return route.abort();
+    if(url.pathname==='/api/layers'&&++attempts===1)
+      return route.fulfill({status:502,json:{detail:'API no disponible.'}});
+    return route.continue();
+  });
+  await page.goto('/');
+  await expect(page.locator('#layer-list')).toContainText('API no disponible.');
+  await expect(page.locator('#layer-search')).toBeDisabled();
+  await page.waitForTimeout(5200);
+  await expect(page.locator('#layer-list')).not.toContainText('No hay capas');
+  await page.getByRole('button',{name:'Reintentar'}).click();
+  await expect(page.locator('#layer-list input[data-layer]').first()).toBeAttached();
+  await expect(page.locator('#layer-search')).toBeEnabled();
+});
