@@ -1,0 +1,13 @@
+services:
+  api:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "127.0.0.1:8001:8001"
+    volumes:
+      - atlas-data:/state
+    restart: unless-stopped
+volumes:
+  atlas-data:

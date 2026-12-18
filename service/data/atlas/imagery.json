@@ -1,0 +1,609 @@
+[
+  {
+    "id": "ak-statewide-imagery",
+    "title": "Ortofoto · Alaska",
+    "source": "Alaska Geospatial Council",
+    "url": "https://apps.geo.fpac.usda.gov/nrcs-imagery/rest/services/ortho_imagery/alaska_vivid_2023_30cm/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=jpgpng&f=image",
+    "minzoom": 6,
+    "maxzoom": 19,
+    "bounds": [
+      -170,
+      51.2,
+      -129,
+      71.4551
+    ],
+    "scheme": "xyz",
+    "credit": "USDA / Alaska Geospatial Council",
+    "license": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+    "period": "2023–present"
+  },
+  {
+    "id": "ar-statewide-imagery",
+    "title": "Ortofoto · Arkansas",
+    "source": "Arkansas GIS Office (GeoStor)",
+    "url": "https://gis.arkansas.gov/arcgis/rest/services/ImageServices/IMAGERY_9IN_2023/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=jpgpng&f=image",
+    "minzoom": 6,
+    "maxzoom": 19,
+    "bounds": [
+      -94.642,
+      32.9545,
+      -89.584,
+      36.5414
+    ],
+    "scheme": "xyz",
+    "credit": "Arkansas GIS Office",
+    "license": "https://gis.arkansas.gov/",
+    "period": "2023–present"
+  },
+  {
+    "id": "dc-statewide-imagery",
+    "title": "Ortofoto · Washington D. C.",
+    "source": "DC GIS (OCTO)",
+    "url": "https://imagery.dcgis.dc.gov/dcgis/rest/services/Ortho/Ortho_2025/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=jpgpng&f=image",
+    "minzoom": 6,
+    "maxzoom": 19,
+    "bounds": [
+      -77.1224,
+      38.7855,
+      -76.9007,
+      39.0018
+    ],
+    "scheme": "xyz",
+    "credit": "Office of the Chief Technology Officer",
+    "license": "https://opendata.dc.gov/pages/terms-of-use",
+    "period": "2025–present"
+  },
+  {
+    "id": "id-statewide-imagery",
+    "title": "Ortofoto · Idaho",
+    "source": "INSIDE Idaho",
+    "url": "https://insideidaho.org/arcgis/rest/services/imagery/idaho_2023/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=jpgpng&f=image",
+    "minzoom": 6,
+    "maxzoom": 19,
+    "bounds": [
+      -117.5533,
+      41.8913,
+      -110.597,
+      49.0918
+    ],
+    "scheme": "xyz",
+    "credit": "United States Department of Agriculture, Farm Production and Conservation Business Center, Geospatial Enterprise Operations (FPAC-BC-GEO)",
+    "license": "https://insideidaho.org/",
+    "period": "2023–present"
+  },
+  {
+    "id": "mt-statewide-imagery",
+    "title": "Ortofoto · Montana",
+    "source": "Montana State Library (MSDI)",
+    "url": "https://gisservice.mt.gov/arcgis/rest/services/MSDI_Framework/NAIP_2023/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=jpgpng&f=image",
+    "minzoom": 6,
+    "maxzoom": 19,
+    "bounds": [
+      -116.0637,
+      44.3115,
+      -103.9988,
+      49.064
+    ],
+    "scheme": "xyz",
+    "credit": "Montana State Library",
+    "license": "https://msl.mt.gov/geoinfo/",
+    "period": "2023–present"
+  },
+  {
+    "id": "nc-statewide-imagery",
+    "title": "Ortofoto · Carolina del Norte",
+    "source": "NC OneMap",
+    "url": "https://services.nconemap.gov/secure/rest/services/Imagery/Orthoimagery_2020_2023/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=jpgpng&f=image",
+    "minzoom": 6,
+    "maxzoom": 19,
+    "bounds": [
+      -84.452,
+      33.6938,
+      -75.4041,
+      36.6379
+    ],
+    "scheme": "xyz",
+    "credit": "NC911, NCCGIA",
+    "license": "https://www.nconemap.gov/pages/terms",
+    "period": "2023–present"
+  },
+  {
+    "id": "ny-statewide-imagery",
+    "title": "Ortofoto · Nueva York",
+    "source": "NYS GIS Program Office (ITS)",
+    "url": "https://orthos.its.ny.gov/arcgis/rest/services/wms/NAIP_2019/MapServer/tile/{z}/{y}/{x}",
+    "minzoom": 6,
+    "maxzoom": 18,
+    "bounds": [
+      -80.1606,
+      40.2704,
+      -71.2889,
+      45.1325
+    ],
+    "scheme": "xyz",
+    "credit": "USDA; NYS ITS Geospatial Services",
+    "license": "https://data.gis.ny.gov/",
+    "period": "2019–present"
+  },
+  {
+    "id": "oh-statewide-imagery",
+    "title": "Ortofoto · Ohio",
+    "source": "Ohio OGRIP (OSIP)",
+    "url": "https://maps.ohio.gov/image/rest/services/osip_most_current_cache/MapServer/tile/{z}/{y}/{x}",
+    "minzoom": 6,
+    "maxzoom": 22,
+    "bounds": [
+      -84.9418,
+      38.3739,
+      -80.4714,
+      42.0065
+    ],
+    "scheme": "xyz",
+    "credit": "Ohio Geographically Referenced Information Program (OGRIP)",
+    "license": "https://maps.ohio.gov/",
+    "period": "2015–present"
+  },
+  {
+    "id": "or-statewide-imagery",
+    "title": "Ortofoto · Oregón",
+    "source": "Oregon OSIP (DAS GEO)",
+    "url": "https://imagery.oregonexplorer.info/arcgis/rest/services/NAIP_2000/NAIP_2000_SL/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=jpgpng&f=image",
+    "minzoom": 6,
+    "maxzoom": 19,
+    "bounds": [
+      -124.8956,
+      41.7968,
+      -116.3087,
+      46.4332
+    ],
+    "scheme": "xyz",
+    "credit": "Oregon, GEO, DAS",
+    "license": "https://www.oregon.gov/geo/",
+    "period": "2000–present"
+  },
+  {
+    "id": "pa-statewide-imagery",
+    "title": "Ortofoto · Pensilvania",
+    "source": "PASDA / PAMAP (Penn State)",
+    "url": "https://imagery.pasda.psu.edu/arcgis/rest/services/pasda/Aerials0306StateWide/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=jpgpng&f=image",
+    "minzoom": 6,
+    "maxzoom": 19,
+    "bounds": [
+      -80.52,
+      39.72,
+      -74.69,
+      42.27
+    ],
+    "scheme": "xyz",
+    "credit": "PASDA / PAMAP, Commonwealth of Pennsylvania",
+    "license": "https://www.pasda.psu.edu/",
+    "period": "2015–present"
+  },
+  {
+    "id": "tx-statewide-imagery",
+    "title": "Ortofoto · Texas",
+    "source": "TxGIO / TNRIS",
+    "url": "https://imagery.geographic.texas.gov/server/rest/services/NAIP/NAIP22_NCCIR_60cm/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=jpgpng&f=image",
+    "minzoom": 6,
+    "maxzoom": 19,
+    "bounds": [
+      -106.65,
+      25.84,
+      -93.51,
+      36.5
+    ],
+    "scheme": "xyz",
+    "credit": "Texas Geographic Information Office (TxGIO)",
+    "license": "https://geographic.texas.gov/",
+    "period": "2022–present"
+  },
+  {
+    "id": "vt-statewide-imagery",
+    "title": "Ortofoto · Vermont",
+    "source": "VCGI",
+    "url": "https://maps.vcgi.vermont.gov/arcgis/rest/services/EGC_services/IMG_VCGI_CIR_WM_CACHE/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=jpgpng&f=image",
+    "minzoom": 6,
+    "maxzoom": 19,
+    "bounds": [
+      -73.5011,
+      42.6871,
+      -71.4363,
+      45.0631
+    ],
+    "scheme": "xyz",
+    "credit": "Vermont Center for Geographic Information (VCGI)",
+    "license": "https://vcgi.vermont.gov/",
+    "period": "2015–present"
+  },
+  {
+    "id": "bayern-dop40",
+    "title": "Ortofoto · Baviera",
+    "source": "LDBV Bayern",
+    "url": "https://geoservices.bayern.de/od/wms/dop/v1/dop40?service=WMS&request=GetMap&version=1.3.0&layers=by_dop40c&styles=&crs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/jpeg",
+    "minzoom": 8,
+    "maxzoom": 20,
+    "bounds": [
+      8.97,
+      47.27,
+      13.84,
+      50.56
+    ],
+    "scheme": "xyz",
+    "credit": "© Bayerische Vermessungsverwaltung",
+    "license": "https://geodaten.bayern.de/opengeodata/",
+    "period": "2021–present"
+  },
+  {
+    "id": "ee-maa-amet-ortofoto",
+    "title": "Ortofoto · Estonia",
+    "source": "Estonian Land Board (Maa-amet)",
+    "url": "https://tiles.maaamet.ee/tm/tms/1.0.0/foto@GMC/{z}/{x}/{y}.png",
+    "minzoom": 6,
+    "maxzoom": 18,
+    "bounds": [
+      21.76,
+      57.51,
+      28.21,
+      59.68
+    ],
+    "scheme": "tms",
+    "credit": "© Maa-amet (Estonian Land Board)",
+    "license": "https://geoportaal.maaamet.ee/eng/Spatial-Data/Orthophotos-p309.html",
+    "period": "2021–present"
+  },
+  {
+    "id": "gsi-japan-map",
+    "title": "Topografía · Japón",
+    "source": "GSI",
+    "url": "https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png",
+    "minzoom": 2,
+    "maxzoom": 18,
+    "bounds": [
+      122,
+      20,
+      154,
+      46
+    ],
+    "scheme": "xyz",
+    "credit": "Geospatial Information Authority of Japan (GSI Tiles)",
+    "license": "https://maps.gsi.go.jp/development/ichiran.html",
+    "period": ""
+  },
+  {
+    "id": "gsi-japan-photo",
+    "title": "Ortofoto · Japón",
+    "source": "GSI",
+    "url": "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg",
+    "minzoom": 2,
+    "maxzoom": 18,
+    "bounds": [
+      122,
+      20,
+      154,
+      46
+    ],
+    "scheme": "xyz",
+    "credit": "Geospatial Information Authority of Japan (GSI Tiles)",
+    "license": "https://maps.gsi.go.jp/development/ichiran.html",
+    "period": "2007–present"
+  },
+  {
+    "id": "ign-orthophotos-france",
+    "title": "Ortofoto · Francia",
+    "source": "IGN",
+    "url": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/jpeg",
+    "minzoom": 6,
+    "maxzoom": 19,
+    "bounds": [
+      -5.5,
+      41.2,
+      9.8,
+      51.2
+    ],
+    "scheme": "xyz",
+    "credit": "© IGN — Géoplateforme",
+    "license": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
+    "period": "2018–present"
+  },
+  {
+    "id": "nrw-dop",
+    "title": "Ortofoto · Renania del Norte-Westfalia",
+    "source": "Geobasis NRW",
+    "url": "https://www.wms.nrw.de/geobasis/wms_nw_dop?service=WMS&request=GetMap&version=1.3.0&layers=nw_dop_rgb&styles=&crs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/jpeg",
+    "minzoom": 8,
+    "maxzoom": 20,
+    "bounds": [
+      5.86,
+      50.32,
+      9.46,
+      52.53
+    ],
+    "scheme": "xyz",
+    "credit": "Geobasis NRW (dl-de/zero-2-0)",
+    "license": "https://www.govdata.de/dl-de/zero-2-0",
+    "period": "2021–present"
+  },
+  {
+    "id": "nsw-imagery",
+    "title": "Ortofoto · Nueva Gales del Sur",
+    "source": "Spatial Services NSW (DCS)",
+    "url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_Imagery/MapServer/tile/{z}/{y}/{x}",
+    "minzoom": 4,
+    "maxzoom": 19,
+    "bounds": [
+      140.9,
+      -37.6,
+      153.7,
+      -28.1
+    ],
+    "scheme": "xyz",
+    "credit": "© Spatial Services NSW",
+    "license": "https://www.spatial.nsw.gov.au/products_and_services/web_services",
+    "period": "2015–present"
+  },
+  {
+    "id": "pnoa-ma",
+    "title": "Ortofoto · España y Baleares",
+    "source": "IGN España / CNIG",
+    "url": "https://www.ign.es/wms-inspire/pnoa-ma?service=WMS&request=GetMap&version=1.3.0&layers=OI.OrthoimageCoverage&styles=&crs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/jpeg",
+    "minzoom": 6,
+    "maxzoom": 20,
+    "bounds": [
+      -9.3,
+      36,
+      3.35,
+      43.8
+    ],
+    "scheme": "xyz",
+    "credit": "PNOA © Instituto Geográfico Nacional de España",
+    "license": "https://www.scne.es/productos.html",
+    "period": "2020–present"
+  },
+  {
+    "id": "swisstopo-swissimage",
+    "title": "Ortofoto · Suiza",
+    "source": "swisstopo",
+    "url": "https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg",
+    "minzoom": 7,
+    "maxzoom": 20,
+    "bounds": [
+      5.9,
+      45.8,
+      10.5,
+      47.9
+    ],
+    "scheme": "xyz",
+    "credit": "©swisstopo — SWISSIMAGE 10 cm",
+    "license": "https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices",
+    "period": "2021–present"
+  },
+  {
+    "id": "usgs-hydrography",
+    "title": "Hidrografía · EE. UU.",
+    "source": "USGS",
+    "url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSHydroCached/MapServer/tile/{z}/{y}/{x}",
+    "minzoom": 0,
+    "maxzoom": 16,
+    "bounds": [
+      -180,
+      13,
+      -64,
+      72
+    ],
+    "scheme": "xyz",
+    "credit": "USGS The National Map — National Hydrography Dataset",
+    "license": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+    "period": ""
+  },
+  {
+    "id": "usgs-topo",
+    "title": "Topografía · EE. UU.",
+    "source": "USGS",
+    "url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}",
+    "minzoom": 0,
+    "maxzoom": 16,
+    "bounds": [
+      -180,
+      13,
+      -64,
+      72
+    ],
+    "scheme": "xyz",
+    "credit": "USGS The National Map",
+    "license": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+    "period": ""
+  },
+  {
+    "id": "wallonie-ortho",
+    "title": "Ortofoto · Valonia",
+    "source": "Service public de Wallonie (SPW)",
+    "url": "https://geoservices.wallonie.be/arcgis/services/IMAGERIE/ORTHO_LAST/MapServer/WMSServer?service=WMS&request=GetMap&version=1.3.0&layers=0&styles=&crs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/jpeg",
+    "minzoom": 8,
+    "maxzoom": 20,
+    "bounds": [
+      2.84,
+      49.49,
+      6.41,
+      50.85
+    ],
+    "scheme": "xyz",
+    "credit": "© Service public de Wallonie",
+    "license": "https://geoportail.wallonie.be/catalogue-donnees",
+    "period": "2021–present"
+  },
+  {
+    "id": "bkg-topplus-open",
+    "title": "TopPlusOpen · mundial",
+    "source": "BKG",
+    "url": "https://sgx.geodatenzentrum.de/wmts_topplus_open/tile/1.0.0/web/default/WEBMERCATOR/{z}/{y}/{x}.png",
+    "minzoom": 0,
+    "maxzoom": 18,
+    "bounds": null,
+    "scheme": "xyz",
+    "credit": "© BKG, dl-de/by-2-0",
+    "license": "https://www.govdata.de/dl-de/by-2-0",
+    "period": ""
+  },
+  {
+    "id": "kartverket-admin-units",
+    "title": "Municipios · Noruega",
+    "source": "Kartverket",
+    "url": "https://wms.geonorge.no/skwms1/wms.adm_enheter2?service=WMS&request=GetMap&version=1.3.0&layers=fylker_gjel,kommuner_gjel&styles=&crs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/png&transparent=true",
+    "minzoom": 4,
+    "maxzoom": 20,
+    "bounds": [
+      3.7,
+      57.6,
+      32,
+      71.6
+    ],
+    "scheme": "xyz",
+    "credit": "© Kartverket",
+    "license": "https://www.kartverket.no/api-og-data/vilkar-for-bruk",
+    "period": ""
+  },
+  {
+    "id": "kartverket-cadastre",
+    "title": "Catastro · Noruega",
+    "source": "Kartverket",
+    "url": "https://wms.geonorge.no/skwms1/wms.matrikkelkart?service=WMS&request=GetMap&version=1.3.0&layers=matrikkelkart&styles=&crs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/png&transparent=true",
+    "minzoom": 14,
+    "maxzoom": 20,
+    "bounds": [
+      3.7,
+      57.6,
+      32,
+      71.6
+    ],
+    "scheme": "xyz",
+    "credit": "© Kartverket",
+    "license": "https://www.kartverket.no/api-og-data/vilkar-for-bruk",
+    "period": ""
+  },
+  {
+    "id": "kartverket-depth",
+    "title": "Profundidad marina · Noruega",
+    "source": "Kartverket",
+    "url": "https://wms.geonorge.no/skwms1/wms.dybdedata2?service=WMS&request=GetMap&version=1.3.0&layers=Dybdelag,Dybdekontur&styles=&crs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/png&transparent=true",
+    "minzoom": 11,
+    "maxzoom": 20,
+    "bounds": [
+      3.7,
+      57.6,
+      32,
+      71.6
+    ],
+    "scheme": "xyz",
+    "credit": "© Kartverket",
+    "license": "https://www.kartverket.no/api-og-data/vilkar-for-bruk",
+    "period": ""
+  },
+  {
+    "id": "kartverket-hillshade",
+    "title": "Sombreado · Noruega",
+    "source": "Kartverket",
+    "url": "https://wms.geonorge.no/skwms1/wms.fjellskygge?service=WMS&request=GetMap&version=1.3.0&layers=fjellskygge&styles=&crs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/png&transparent=true",
+    "minzoom": 3,
+    "maxzoom": 20,
+    "bounds": [
+      3.7,
+      57.6,
+      32,
+      71.6
+    ],
+    "scheme": "xyz",
+    "credit": "© Kartverket",
+    "license": "https://www.kartverket.no/api-og-data/vilkar-for-bruk",
+    "period": ""
+  },
+  {
+    "id": "kartverket-nautical-charts",
+    "title": "Cartas náuticas · Noruega",
+    "source": "Kartverket",
+    "url": "https://cache.kartverket.no/v1/wmts/1.0.0/sjokartraster/default/webmercator/{z}/{y}/{x}.png",
+    "minzoom": 3,
+    "maxzoom": 18,
+    "bounds": [
+      3.7,
+      57.6,
+      32,
+      71.6
+    ],
+    "scheme": "xyz",
+    "credit": "© Kartverket",
+    "license": "https://www.kartverket.no/api-og-data/vilkar-for-bruk",
+    "period": ""
+  },
+  {
+    "id": "kartverket-terrain-relief",
+    "title": "Relieve · Noruega",
+    "source": "Kartverket",
+    "url": "https://wms.geonorge.no/skwms1/wms.terrengmodell?service=WMS&request=GetMap&version=1.3.0&layers=relieff&styles=&crs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/png&transparent=true",
+    "minzoom": 3,
+    "maxzoom": 20,
+    "bounds": [
+      3.7,
+      57.6,
+      32,
+      71.6
+    ],
+    "scheme": "xyz",
+    "credit": "© Kartverket",
+    "license": "https://www.kartverket.no/api-og-data/vilkar-for-bruk",
+    "period": ""
+  },
+  {
+    "id": "kartverket-topo-grey",
+    "title": "Topografía gris · Noruega",
+    "source": "Kartverket",
+    "url": "https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png",
+    "minzoom": 3,
+    "maxzoom": 18,
+    "bounds": [
+      3.7,
+      57.6,
+      32,
+      71.6
+    ],
+    "scheme": "xyz",
+    "credit": "© Kartverket",
+    "license": "https://www.kartverket.no/api-og-data/vilkar-for-bruk",
+    "period": ""
+  },
+  {
+    "id": "kartverket-topo",
+    "title": "Topografía · Noruega",
+    "source": "Kartverket",
+    "url": "https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png",
+    "minzoom": 3,
+    "maxzoom": 18,
+    "bounds": [
+      3.7,
+      57.6,
+      32,
+      71.6
+    ],
+    "scheme": "xyz",
+    "credit": "© Kartverket",
+    "license": "https://www.kartverket.no/api-og-data/vilkar-for-bruk",
+    "period": ""
+  },
+  {
+    "id": "kartverket-toporaster",
+    "title": "Mapa topográfico ráster · Noruega",
+    "source": "Kartverket",
+    "url": "https://cache.kartverket.no/v1/wmts/1.0.0/toporaster/default/webmercator/{z}/{y}/{x}.png",
+    "minzoom": 3,
+    "maxzoom": 18,
+    "bounds": [
+      3.7,
+      57.6,
+      32,
+      71.6
+    ],
+    "scheme": "xyz",
+    "credit": "© Kartverket",
+    "license": "https://www.kartverket.no/api-og-data/vilkar-for-bruk",
+    "period": ""
+  }
+]

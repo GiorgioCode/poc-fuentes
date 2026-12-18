@@ -1,0 +1,14 @@
+main.login-screen{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;padding:24px 16px;height:100dvh;background:radial-gradient(ellipse at 50% 35%,#163b46aa,transparent 65%),repeating-radial-gradient(circle at 50% 48%,transparent 0 89px,#29465c55 90px,transparent 91px),#091521}
+.login-screen section{width:min(390px,100%);background:#101d2b;border:1px solid #2e485c;border-radius:16px;padding:clamp(24px,5vw,38px);box-shadow:0 24px 72px #02091380}
+.login-brand{display:flex;align-items:center;gap:.4rem;letter-spacing:.025em;font-size:1.1rem;font-weight:600}
+.login-brand span{color:var(--accent)}
+.login-brand span{font-size:2rem;line-height:1}
+.login-screen h1{font-size:1.55rem;margin:1.8rem 0 1.3rem}
+.login-screen form,.login-screen label{display:grid;gap:1.1rem}
+.login-screen label{gap:8px;color:#bbcede;font-size:.88rem}
+.login-screen input{min-width:0;background:#091521;color:white;border:1px solid #375065;border-radius:7px;padding:12px;font-size:1rem}
+.login-screen input:focus-visible{outline:2px solid var(--accent)}
+.login-screen button{margin-top:.4rem;background:var(--accent);color:#052620;padding:13px;font-weight:700}
+.login-screen button:hover{background:#75e7c7}
+.login-screen p{margin:0;color:#ffad9e;font-size:.9rem}
+@media(max-height:480px){main.login-screen{align-items:start}}

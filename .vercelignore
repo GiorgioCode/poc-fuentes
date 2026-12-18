@@ -1,0 +1,8 @@
+service/
+node_modules/
+.next/
+artifacts/
+tests/
+*.tsbuildinfo
+.env*
+.vercel/

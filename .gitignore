@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+public/maplibre-worker.mjs
+artifacts/
+.env
+.env.*
+!.env.example
+.venv/
+.cache/
+__pycache__/
+.pytest_cache/
+*.pyc
