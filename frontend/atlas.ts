@@ -5,6 +5,7 @@ export type AtlasMetadata={
   view?:[number,number,number];
 };
 export type ImageSource={
+  products?:{name:string;periods:[string,string][];tile:string}[];
   tiles:string[];maxzoom:number;date:string;attribution:string;dated:boolean;
   minzoom?:number;size?:number;bounds?:[number,number,number,number];scheme?:'xyz'|'tms';
 };

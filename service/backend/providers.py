@@ -4,7 +4,8 @@ import csv
 import io
 import json
 import re
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
+from defusedxml import ElementTree
 
 from .astronomy import night_polygon, satellite_positions
 from .core import collection, feature, iso, public_url, valid_polygon
@@ -123,11 +124,46 @@ async def night(http):
     return {"data": night_polygon()}
 
 
+GIBS_WMTS = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/"
+
+
+def modis_periods(xml):
+    products = {f"MODIS_{name}_CorrectedReflectance_TrueColor": name for name in ("Terra", "Aqua")}
+    periods = {}
+    for layer in ElementTree.fromstring(xml).findall(".//{*}Layer"):
+        name = products.get(layer.findtext("{*}Identifier"))
+        if not name:
+            continue
+        for dimension in layer.findall("{*}Dimension"):
+            if dimension.findtext("{*}Identifier", "").lower() != "time":
+                continue
+            for value in dimension.findall("{*}Value"):
+                fields = (value.text or "").strip().split("/")
+                if len(fields) == 1:
+                    fields = [fields[0], fields[0], "P1D"]
+                if len(fields) != 3 or fields[2] != "P1D":
+                    continue
+                start, end = (date.fromisoformat(v).isoformat() for v in fields[:2])
+                periods.setdefault(name, []).append((start, end))
+    if not periods:
+        raise ValueError("NASA GIBS no publicó fechas de MODIS.")
+    return periods
+
+
 async def modis(http):
-    from datetime import timedelta
-    day = (datetime.now(timezone.utc)-timedelta(days=2)).date().isoformat()
-    return {"raster": {"tiles": [f"https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/{day}/GoogleMapsCompatible_Level9/{{z}}/{{y}}/{{x}}.jpg"],
-        "maxzoom": 9, "date": day, "attribution": "NASA GIBS / MODIS Terra", "dated": True}, "note": "Fecha inicial: hace dos días; cobertura diaria variable"}
+    xml = await http.text(GIBS_WMTS + "1.0.0/WMTSCapabilities.xml", limit=12_000_000)
+    periods = await asyncio.to_thread(modis_periods, xml)
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=2)).date().isoformat()
+    day = max(min(end, cutoff) for ranges in periods.values() for start, end in ranges if start <= cutoff)
+    products = []
+    for name in ("Terra", "Aqua"):
+        if name in periods:
+            template = GIBS_WMTS + f"MODIS_{name}_CorrectedReflectance_TrueColor/default/{day}/GoogleMapsCompatible_Level9/{{z}}/{{y}}/{{x}}.jpeg"
+            products.append({"name": name, "periods": periods[name], "tile": template})
+    default = next(p for p in products if any(a <= day <= b for a,b in p["periods"]))
+    return {"raster": {"tiles": [default["tile"]], "products": products, "maxzoom": 9,
+                       "date": day, "attribution": "NASA GIBS / MODIS Terra y Aqua", "dated": True},
+            "note": "Prioridad a Terra. Aqua cubre las fechas sin imágenes de Terra."}
 
 
 async def nightlights(http):

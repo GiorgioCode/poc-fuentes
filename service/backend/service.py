@@ -28,6 +28,8 @@ class LayerService:
     def snapshot(self, key):
         if key not in self.memory:
             self.memory[key] = {} if key in LOCAL or key in REGIONAL else read_cache("layer-"+key) or {}
+            if key == "modis" and not self.memory[key].get("payload", {}).get("raster", {}).get("products"):
+                self.memory[key] = {}
             if key == "seamarks" and not {"raster", "vector"} <= self.memory[key].get("payload", {}).keys():
                 self.memory[key] = {}  # Discard older single-source descriptors.
         return self.memory[key]

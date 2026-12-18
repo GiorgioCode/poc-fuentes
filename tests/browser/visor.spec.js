@@ -46,7 +46,11 @@ async function setup(page,selected=['earthquakes'],mobile=false,cameraType='imag
       if(id==='wikidata')return route.fulfill({json:{layer,tool:'wikidata'}});
       if(id==='spaceweather')return route.fulfill({json:{layer,summary:{kp:2.33,observed_at:'2026-11-20T09:00:00Z',G:'0',R:'0',S:'0'},history:[{kp:1},{kp:2.33}],items:[{name:'Kp fixture',description:'Boletín de prueba',observed_at:'2026-11-20T09:00:00Z'}]}});
       if(id==='kev')return route.fulfill({json:{layer,summary:{total:2,version:'test'},items:[{id:'CVE-2026-12345',name:'Vulnerabilidad de prueba',vendor:'Proveedor de prueba',product:'Producto A',ransomware:'Known',required_action:'Aplicar actualización publicada',source_url:'https://example.org/cve'},{id:'CVE-2026-54321',vendor:'Otro proveedor',product:'Producto B',ransomware:'Unknown'}]}});
-      if(id==='modis')return route.fulfill({json:{layer,raster:{tiles:['https://example.org/default/2026-11-18/{z}/{y}/{x}.jpg'],maxzoom:9,date:'2026-11-18',attribution:'Fixture',dated:true}}});
+      if(id==='modis')return route.fulfill({json:{layer,raster:{tiles:['https://example.org/default/2026-11-18/{z}/{y}/{x}.jpg'],maxzoom:9,date:'2026-11-18',attribution:'Fixture',dated:true,
+        products:[
+          {name:'Terra',periods:[['2025-01-01','2025-01-31']],tile:'https://example.org/Terra/default/2026-11-18/{z}/{y}/{x}.jpg'},
+          {name:'Aqua',periods:[['2025-01-01','2026-11-18']],tile:'https://example.org/Aqua/default/2026-11-18/{z}/{y}/{x}.jpg'}
+        ]}}});
       const props={id:'fixture',name:id==='cctv'?'Cámara de prueba':id==='kiwisdr'?'Radio de prueba':'Punto de prueba',source_url:id==='gdelt'?'https://example.org/news':'https://example.org/',system:'fixture',observed_at:['aircraft','vessels'].includes(id)?new Date().toISOString():'2026-11-20T12:00:00Z',...(id==='gdelt'?{topics:['military'],topic_evidence:[{topic:'military',label:'Militares',reason:'Actor militar identificado por GDELT (MIL).'}]}:{}),...(['aircraft','vessels'].includes(id)?{speed_knots:id==='aircraft'?400:12,course_deg:90,altitude_ft:30000,nav_status_code:0,mmsi:id==='vessels'?'123456789':undefined}: {})};
       const coords=multiple&&id==='kiwisdr'?[-49.98,-25]:[-50,-25];
       const features=[{type:'Feature',geometry:{type:'Point',coordinates:coords},properties:props}];
@@ -522,9 +526,18 @@ test('MODIS cambia resolución real de teselas y conserva fecha, opacidad y deta
   const tileRequests=[];page.on('request',request=>{const url=new URL(request.url());if(url.host==='example.org'&&url.pathname.endsWith('.jpg'))tileRequests.push(url.pathname);});
   const errors=await setup(page,['modis']);
   await expect.poll(()=>tileRequests.some(path=>/\/9\/\d+\/\d+\.jpg$/.test(path))).toBe(true);
+  expect(tileRequests.some(path=>path.includes('/Aqua/default/2026-11-18/'))).toBe(true);
+  await expect(page.getByText('NASA GIBS · MODIS Aqua',{exact:true})).toBeVisible();
+  await page.locator('input[type=date]').fill('2024-12-31');
+  await expect(page.getByText('Sin imágenes MODIS para esta fecha.')).toBeVisible();
+  expect(tileRequests.some(path=>path.includes('/2024-12-31/'))).toBe(false);
+  await page.getByRole('button',{name:'Volver a fecha automática'}).click();
+  await expect(page.locator('input[type=date]')).toHaveValue('2026-11-18');
   const opacity=page.getByRole('slider',{name:'Opacidad de MODIS · color natural'});await opacity.fill('40');
   await page.locator('input[type=date]').fill('2025-01-10');await page.locator('input[type=date]').dispatchEvent('change');
   await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('atlas-state')).dates.modis)).toBe('2025-01-10');
+  await expect.poll(()=>tileRequests.some(path=>path.includes('/Terra/default/2025-01-10/'))).toBe(true);
+  await expect(page.getByText('NASA GIBS · MODIS Terra',{exact:true})).toBeVisible();
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('atlas-state')).opacities.modis)).toBe(.4);
   const resolution=page.getByRole('combobox',{name:'Resolución máxima MODIS'});
   for(const zoom of [8,9,7]){

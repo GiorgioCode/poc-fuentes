@@ -63,6 +63,11 @@ const states:Record<string,string>={not_loaded:'Sin consultar',ready:'Disponible
 function statusText(layer:Layer){return pending.has(layer.id)?'Consultando fuente…':states[layer.state]||layer.state;}
 function updateStatus(){const count=[...selected].filter(id=>layers.some(l=>l.id===id)).length;$('selection-count').textContent=count===1?'1 capa seleccionada':`${count} capas seleccionadas`;$('active-status').textContent=`${count} ${count===1?'capa activa':'capas activas'} · ${pending.size} consultas en curso`;}
 
+function modisProduct(raster:ImageSource){
+  const day=dates.modis||raster.date;
+  return raster.products?.find(product=>product.periods.some(([start,end])=>start<=day&&day<=end));
+}
+
 let previousFilter='';
 function renderLayers(){
   if(!layers.length)return;
@@ -146,11 +151,22 @@ function renderLayers(){
         }
         if(l.id==='modis'||payloads.get(l.id)?.raster?.dated){
           const labelDate=el('label','Fecha de imagen (UTC)'), input=el('input');input.type='date';input.min=l.id==='viirs'?'2023-01-01':l.id==='modis'?'2000-02-24':'2013-01-01';input.max=new Date().toISOString().slice(0,10);input.value=dates[l.id]||payloads.get(l.id)?.raster?.date||'';
-          input.onchange=()=>{if(input.validity.valid&&input.value){dates[l.id]=input.value;drawLayer(l.id);save();}};labelDate.append(input);controls.append(labelDate);
-          if(l.id!=='modis'){
-            const reset=el('button','Volver a fecha automática');
-            reset.onclick=()=>{delete dates[l.id];drawLayer(l.id);save();renderLayers();};controls.append(reset);
-          }
+          const raster=payloads.get(l.id)?.raster;
+          const status=el('p',undefined,'detail-note');
+          const updateProduct=()=>{
+            if(l.id!=='modis'||!raster?.products)return;
+            const current=modisProduct(raster);
+            status.textContent=current?'NASA GIBS · MODIS '+current.name:'Sin imágenes MODIS para esta fecha.';
+          };
+          input.onchange=()=>{
+            if(input.validity.valid&&input.value){
+              dates[l.id]=input.value;updateProduct();drawLayer(l.id);save();
+            }
+          };
+          labelDate.append(input);controls.append(labelDate);
+          if(l.id==='modis'&&raster?.products){updateProduct();controls.append(status);}
+          const reset=el('button','Volver a fecha automática');
+          reset.onclick=()=>{delete dates[l.id];drawLayer(l.id);save();renderLayers();};controls.append(reset);
         }
         if(l.id==='modis'){
           const labelResolution=el('label','Resolución máxima MODIS'),resolution=el('select');resolution.setAttribute('aria-label','Resolución máxima MODIS');
@@ -239,7 +255,16 @@ function drawLayer(id:string){
   if(l.kind==='dem'&&p.raster){
     terrain(map,id,p.raster,visible,opacities[id]??.65,before);
   }else if(p.raster){
-    const r=p.raster, tiles=r.tiles.map(url=>r.dated&&dates[id]?url.replace(/default\/\d{4}-\d{2}-\d{2}\//,`default/${dates[id]}/`):url);
+    const r=p.raster;
+    const product=id==='modis'?modisProduct(r):undefined;
+    if(id==='modis'){
+      mapStatus?.clearSource(id);
+      if(r.products&&!product){
+        setVisibility(id,false);
+        return;
+      }
+    }
+    const tiles=(product?[product.tile]:r.tiles).map(url=>r.dated&&dates[id]?url.replace(/default\/\d{4}-\d{2}-\d{2}\//,`default/${dates[id]}/`):url);
     const maxzoom=id==='modis'?Math.min(modisMaxZoom,r.maxzoom):r.maxzoom;
     const styleLayers=map.getStyle().layers||[],rasterIndex=styleLayers.findIndex(layer=>layer.id===id+'-raster');
     const rasterBefore=rasterIndex>=0?styleLayers[rasterIndex+1]?.id:before;
